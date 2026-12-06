@@ -21,12 +21,12 @@ jobs:
       - name: make-x64
         env:
           PET_BUILD_OUT: out-x64
-        run: npx electron-forge make --config forge.config.mac.js --platform=darwin --arch=x64
+        run: npx electron-forge make --platform=darwin --arch=x64
 
       - name: make-arm64
         env:
           PET_BUILD_OUT: out-arm64
-        run: npx electron-forge make --config forge.config.mac.js --platform=darwin --arch=arm64
+        run: npx electron-forge make --platform=darwin --arch=arm64
 
       - name: upload-x64
         uses: actions/upload-artifact@v4
