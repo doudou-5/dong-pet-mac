@@ -5,29 +5,39 @@ on:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-14
-            arch: arm64
-          - runner: macos-13
-            arch: x64
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-latest
     steps:
       - name: checkout
         uses: actions/checkout@v4
+
       - name: setup-node
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: install
         run: npm ci
-      - name: make
-        run: npx electron-forge make --config forge.config.mac.js --platform=darwin --arch=${{ matrix.arch }}
-      - name: upload
+
+      - name: make-x64
+        env:
+          PET_BUILD_OUT: out-x64
+        run: npx electron-forge make --config forge.config.mac.js --platform=darwin --arch=x64
+
+      - name: make-arm64
+        env:
+          PET_BUILD_OUT: out-arm64
+        run: npx electron-forge make --config forge.config.mac.js --platform=darwin --arch=arm64
+
+      - name: upload-x64
         uses: actions/upload-artifact@v4
         with:
-          name: dong-pet-mac-${{ matrix.arch }}
-          path: out/make/**/*
+          name: dong-pet-mac-x64
+          path: out-x64/make/**/*
+          if-no-files-found: error
+
+      - name: upload-arm64
+        uses: actions/upload-artifact@v4
+        with:
+          name: dong-pet-mac-arm64
+          path: out-arm64/make/**/*
           if-no-files-found: error
