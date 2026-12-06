@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 5,
+  "app": {
+    "name": "dong桌宠",
+    "appId": "doubao.pet.dong",
+    "version": "1.0.0",
+    "language": "zh-CN"
+  },
+  "targets": {
+    "windows": {
+      "enabled": true,
+      "arch": "x64"
+    },
+    "macos": {
+      "enabled": false,
+      "arch": "current"
+    }
+  },
+  "character": {
+    "inputType": "single-image",
+    "coreAsset": "core-ip.png",
+    "displayName": "dong",
+    "archetype": "cat",
+    "personality": [
+      "慢热",
+      "爱吃",
+      "爱睡",
+      "小傲娇"
+    ],
+    "preserveTraits": [
+      "黑色长发与浅绿色高光",
+      "黑色猫耳、耳内浅绿",
+      "绿色大眼睛",
+      "黑色白荷叶边洛丽塔连衣裙",
+      "两侧编发与铃铛发饰",
+      "手里抱着的青苹果"
+    ],
+    "style": "balanced-cartoon",
+    "mirrorSafe": true
+  },
+  "assetPipeline": {
+    "backgroundMode": "semantic-cutout",
+    "segmentationBackend": "auto",
+    "subjectKind": "illustration",
+    "generationBackground": "transparent-grid",
+    "backgroundTolerance": 18,
+    "edgeFeather": 10,
+    "safeMargin": 24,
+    "targetOccupancy": 0.75
+  },
+  "experience": {
+    "theme": {
+      "primary": "#4E7A2A",
+      "accent": "#A8D84A",
+      "background": "#F5F9EF",
+      "surface": "#FFFFFF",
+      "text": "#2C3328",
+      "muted": "#7C8A73",
+      "cornerRadius": 22
+    },
+    "petSizing": {
+      "baseWindowPx": 220,
+      "defaultScale": 0.8
+    },
+    "interactions": [
+      {
+        "id": "chat",
+        "emoji": "💬",
+        "label": "陪我聊聊天",
+        "stateId": "talk",
+        "durationMs": 1800,
+        "affectionGain": 6,
+        "feedback": [
+          "今天也一直在等你来。",
+          "我刚发现一个超好吃的苹果。",
+          "嗯…你说的我都记下来了。",
+          "再多说一会儿嘛。"
+        ]
+      },
+      {
+        "id": "pet-head",
+        "emoji": "🫳",
+        "label": "摸摸头",
+        "stateId": "pet",
+        "durationMs": 1600,
+        "affectionGain": 8,
+        "feedback": [
+          "唔…再摸一下就一下。",
+          "耳朵不可以乱碰啦。",
+          "嗯…这样很舒服。",
+          "摸头会让人变懒的。"
+        ]
+      },
+      {
+        "id": "feed",
+        "emoji": "🍏",
+        "label": "喂吃的",
+        "stateId": "eat",
+        "durationMs": 2200,
+        "affectionGain": 10,
+        "feedback": [
+          "青苹果！是青苹果！",
+          "咔嚓——好脆。",
+          "再来一个…可以吗？",
+          "我还能再吃一个。"
+        ]
+      },
+      {
+        "id": "walk",
+        "emoji": "🚶",
+        "label": "让她走路",
+        "stateId": "walk",
+        "durationMs": 2200,
+        "affectionGain": 4,
+        "feedback": [
+          "走两步，消消食。",
+          "今天的风很轻。",
+          "我走得很稳哦。",
+          "散完步记得夸我。"
+        ]
+      },
+      {
+        "id": "sleep",
+        "emoji": "😴",
+        "label": "让她睡觉",
+        "stateId": "sleep",
+        "durationMs": 3200,
+        "affectionGain": 5,
+        "feedback": [
+          "晚安，别关灯…",
+          "再睡五分钟…",
+          "做梦也要吃苹果。",
+          "zzz…"
+        ]
+      }
+    ]
+  },
+  "motion": {
+    "breathing": {
+      "enabled": true,
+      "periodMs": 3200,
+      "scaleX": 0.012,
+      "scaleY": 0.022
+    },
+    "squashStretch": {
+      "enabled": true,
+      "durationMs": 320,
+      "intensity": 0.08
+    },
+    "idleIntervalMs": {
+      "min": 6000,
+      "max": 14000
+    }
+  },
+  "features": {
+    "transparentWindow": true,
+    "drag": true,
+    "tray": true,
+    "edgeSnap": true,
+    "reminders": true,
+    "interactions": true,
+    "relationship": true,
+    "filePocket": false,
+    "dashboard": true,
+    "typingReaction": false,
+    "autonomousMovement": false
+  },
+  "states": [
+    {
+      "id": "idle",
+      "triggers": [
+        "app:start",
+        "ambient:idle"
+      ],
+      "frames": [
+        "idle-01.png",
+        "idle-02.png",
+        "idle-03.png",
+        "idle-04.png",
+        "idle-05.png"
+      ],
+      "frameDurationMs": 260,
+      "loop": true,
+      "priority": 0,
+      "interrupt": "resume",
+      "cooldownMs": 0,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "blink",
+      "triggers": [
+        "ambient:blink"
+      ],
+      "frames": [
+        "blink-01.png",
+        "blink-02.png",
+        "blink-03.png",
+        "blink-04.png",
+        "blink-05.png"
+      ],
+      "frameDurationMs": 70,
+      "loop": false,
+      "priority": 10,
+      "interrupt": "resume",
+      "cooldownMs": 900,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "happy",
+      "triggers": [
+        "pointer:tap"
+      ],
+      "frames": [
+        "happy-01.png",
+        "happy-02.png",
+        "happy-03.png",
+        "happy-04.png",
+        "happy-05.png"
+      ],
+      "frameDurationMs": 110,
+      "loop": false,
+      "priority": 40,
+      "interrupt": "restart",
+      "cooldownMs": 200,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "notify",
+      "triggers": [
+        "reminder:due"
+      ],
+      "frames": [
+        "notify-01.png",
+        "notify-02.png",
+        "notify-03.png",
+        "notify-04.png",
+        "notify-05.png"
+      ],
+      "frameDurationMs": 150,
+      "loop": false,
+      "priority": 60,
+      "interrupt": "restart",
+      "cooldownMs": 0,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "edge-snap",
+      "triggers": [
+        "window:edge-snap"
+      ],
+      "frames": [
+        "edge-01.png",
+        "edge-02.png",
+        "edge-03.png",
+        "edge-04.png",
+        "edge-05.png"
+      ],
+      "frameDurationMs": 120,
+      "loop": false,
+      "priority": 30,
+      "interrupt": "restart",
+      "cooldownMs": 0,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "talk",
+      "triggers": [
+        "interaction:chat"
+      ],
+      "frames": [
+        "talk-01.png",
+        "talk-02.png",
+        "talk-03.png",
+        "talk-04.png",
+        "talk-05.png"
+      ],
+      "frameDurationMs": 150,
+      "loop": false,
+      "priority": 45,
+      "interrupt": "restart",
+      "cooldownMs": 300,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "pet",
+      "triggers": [
+        "interaction:pet-head"
+      ],
+      "frames": [
+        "pet-01.png",
+        "pet-02.png",
+        "pet-03.png",
+        "pet-04.png",
+        "pet-05.png"
+      ],
+      "frameDurationMs": 140,
+      "loop": false,
+      "priority": 45,
+      "interrupt": "restart",
+      "cooldownMs": 300,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "eat",
+      "triggers": [
+        "interaction:feed"
+      ],
+      "frames": [
+        "eat-01.png",
+        "eat-02.png",
+        "eat-03.png",
+        "eat-04.png",
+        "eat-05.png",
+        "eat-06.png"
+      ],
+      "frameDurationMs": 140,
+      "loop": false,
+      "priority": 45,
+      "interrupt": "restart",
+      "cooldownMs": 300,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "walk",
+      "triggers": [
+        "interaction:walk"
+      ],
+      "frames": [
+        "walk-01.png",
+        "walk-02.png",
+        "walk-03.png",
+        "walk-04.png",
+        "walk-05.png",
+        "walk-06.png"
+      ],
+      "frameDurationMs": 150,
+      "loop": false,
+      "priority": 45,
+      "interrupt": "restart",
+      "cooldownMs": 300,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    },
+    {
+      "id": "sleep",
+      "triggers": [
+        "interaction:sleep"
+      ],
+      "frames": [
+        "sleep-01.png",
+        "sleep-02.png",
+        "sleep-03.png",
+        "sleep-04.png",
+        "sleep-05.png"
+      ],
+      "frameDurationMs": 200,
+      "loop": false,
+      "priority": 50,
+      "interrupt": "restart",
+      "cooldownMs": 300,
+      "direction": "neutral",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      },
+      "mirrorSafe": true
+    }
+  ],
+  "storage": {
+    "userData": "app-user-data",
+    "filePocket": "documents-app-name"
+  },
+  "build": {
+    "windows": {
+      "arch": "x64",
+      "installer": "squirrel",
+      "portable": "zip"
+    },
+    "macos": {
+      "arch": "current",
+      "diskImage": "dmg",
+      "portable": "zip"
+    },
+    "timeoutMinutes": 25,
+    "unsigned": true
+  }
+}
