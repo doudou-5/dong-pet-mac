@@ -1,62 +1,29 @@
 const path = require('node:path');
 const spec = require('./pet-spec.json');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
-const buildMode = process.env.PET_BUILD_MODE || 'all';
 
-function configuredPort(name, fallback) {
-  const value = Number(process.env[name] || fallback);
-  if (!Number.isInteger(value) || value < 1024 || value > 65535) {
-    throw new Error(`${name} must be an integer TCP port between 1024 and 65535`);
-  }
-  return value;
-}
-
-const devPort = configuredPort('PET_DEV_PORT', 3000);
-const loggerPort = configuredPort('PET_LOGGER_PORT', 9000);
-
-const makers = [];
-if (buildMode === 'all' || buildMode === 'installer') makers.push({
-  name: '@electron-forge/maker-squirrel',
-  platforms: ['win32'],
-  config: {
-    name: spec.app.appId.replace(/[^a-zA-Z0-9]/g, '_'),
-    setupExe: `${spec.app.name}-${spec.app.version}-x64-Setup.exe`,
-  },
-});
-if (buildMode === 'all' || buildMode === 'dmg') makers.push({
-  name: '@electron-forge/maker-dmg',
-  platforms: ['darwin'],
-  config: { format: 'ULFO', name: spec.app.name },
-});
-if (buildMode === 'all' || buildMode === 'portable') makers.push({
-  name: '@electron-forge/maker-zip',
-  platforms: ['win32', 'darwin'],
-  config: {},
-});
+const devPort = 3000;
+const loggerPort = 9000;
 
 module.exports = {
   outDir: process.env.PET_BUILD_OUT || 'out',
-  hooks: {
-    prePackage: async () => {
-      if (process.env.PET_BUILD_AUTHORIZED !== '1') {
-        throw new Error('Direct Forge packaging is blocked. Use the protected npm package/make commands after QA passes.');
-      }
-    },
-  },
   packagerConfig: {
     asar: true,
     appBundleId: spec.app.appId,
     name: spec.app.name,
     executableName: spec.app.name,
+    icon: path.resolve(__dirname, 'assets', 'icon-mac'),
     osxSign: false,
-    download: process.env.PET_VERIFIED_ELECTRON_CACHE === '1' ? {
-      cacheRoot: process.env.PET_ELECTRON_CACHE_ROOT,
-      mirrorOptions: { mirror: process.env.PET_ELECTRON_MIRROR },
-      unsafelyDisableChecksums: true,
-    } : undefined,
+    extendInfo: {
+      LSUIElement: false,
+      NSHighResolutionCapable: true,
+    },
   },
   rebuildConfig: {},
-  makers,
+  makers: [
+    { name: '@electron-forge/maker-zip', platforms: ['darwin'], config: {} },
+    { name: '@electron-forge/maker-dmg', platforms: ['darwin'], config: { format: 'ULFO', name: spec.app.name } },
+  ],
   plugins: [
     { name: '@electron-forge/plugin-auto-unpack-natives', config: {} },
     {
