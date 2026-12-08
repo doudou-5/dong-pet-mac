@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # ============================================================
-#  dong桌宠 · macOS 一键安装 / 部署脚本  v2
+#  dong桌宠 · macOS 一键安装 / 部署脚本  v3
 #  仓库：doudou-5/dong-pet-mac
 #
-#  能力：自动识别 Apple 芯片(arm64) / Intel(x64)
-#        优先下载 Releases 里的 dmg（快，不用 Node）
-#        没有 dmg 就当场用源码编译（需要 Node.js 20+）
-#        装进 /Applications → 清隔离标记 → ad-hoc 签名 → 启动
+#  v3 变化：不再只靠文件名猜架构。下载后直接读主程序的 Mach-O 头，
+#          校验真实架构，装错会明确告诉你原因，而不是莫名闪退。
 #
 #  Mac「终端」里一行搞定（国内可用的 jsDelivr 通道）：
 #    bash -c "$(curl -fsSL https://cdn.jsdelivr.net/gh/doudou-5/dong-pet-mac@main/install-mac.sh)"
@@ -15,7 +13,6 @@
 # ============================================================
 set -euo pipefail
 
-# ↓↓↓ 已是你的仓库；换仓库时只改这一行 ↓↓↓
 REPO="${PET_REPO:-doudou-5/dong-pet-mac}"
 
 APP_NAME="dong桌宠"
@@ -39,11 +36,67 @@ die()  { printf '\n\033[1;31m✗ %s\033[0m\n\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] && die "别用 sudo 运行这个脚本，普通用户直接跑就行。"
 
 case "$(uname -m)" in
-  arm64)  ARCH="arm64"; HINT="Apple 芯片（M1/M2/M3/M4）" ;;
-  x86_64) ARCH="x64";   HINT="Intel 芯片" ;;
+  arm64)  ARCH="arm64";  HINT="Apple 芯片（M1/M2/M3/M4）" ;;
+  x86_64) ARCH="x64";    HINT="Intel 芯片" ;;
   *) die "认不出这台 Mac 的 CPU：$(uname -m)" ;;
 esac
-say "机型：$HINT → 用 ${ARCH} 包"
+say "机型：$HINT → 需要 ${ARCH} 包"
+
+# ------------------------------------------------------------
+#  架构识别（不依赖 Xcode 命令行工具）
+# ------------------------------------------------------------
+read_arch() {
+  local exe="$1" out bytes
+  if command -v file >/dev/null 2>&1; then
+    out="$(file -b "$exe" 2>/dev/null || true)"
+    case "$out" in
+      *universal*) printf 'universal'; return 0 ;;
+      *arm64*)     printf 'arm64';     return 0 ;;
+      *x86_64*)    printf 'x86_64';    return 0 ;;
+    esac
+  fi
+  # 兜底：直接读 Mach-O 头的 cputype（偏移 4，小端 4 字节）
+  bytes="$(od -An -tx1 -j4 -N4 "$exe" 2>/dev/null | tr -d ' \n' || true)"
+  case "$bytes" in
+    0c000001) printf 'arm64'  ;;
+    07000001) printf 'x86_64' ;;
+    *)        printf ''       ;;
+  esac
+}
+
+verify_arch() {
+  local app="$1" exe a
+  [ "${PET_SKIP_ARCH_CHECK:-0}" = "1" ] && return 0
+
+  exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>/dev/null || true)"
+  [ -n "$exe" ] || exe="$(basename "$app" .app)"
+  if [ ! -f "$app/Contents/MacOS/$exe" ]; then
+    warn "找不到主程序，跳过架构校验"
+    return 0
+  fi
+
+  a="$(read_arch "$app/Contents/MacOS/$exe")"
+  case "$a" in
+    universal) ok "通用二进制，两种芯片都能跑"; return 0 ;;
+    "")        warn "读不出架构，跳过校验"; return 0 ;;
+  esac
+
+  if [ "$ARCH" = "arm64" ] && [ "$a" = "arm64" ]; then
+    ok "架构匹配（arm64）"; return 0
+  fi
+  if [ "$ARCH" = "x64" ] && [ "$a" = "x86_64" ]; then
+    ok "架构匹配（x86_64）"; return 0
+  fi
+  # Apple 芯片能靠 Rosetta 2 跑 Intel 版，允许继续；反过来的情况不可能跑
+  if [ "$ARCH" = "arm64" ] && [ "$a" = "x86_64" ]; then
+    warn "这个包是 Intel(x86_64) 版，会通过 Rosetta 2 转译运行"
+    warn "能跑，但会慢一点、更费电；作者有空的话建议要原生 arm64 版"
+    return 0
+  fi
+  die "装不了：这个包是 ${a} 的，你这台 Mac 是 ${ARCH}。
+    请到 Release 页下载标着 ${ARCH} 的那个包，
+    或者提醒作者补一个 ${ARCH} 版本的安装包。"
+}
 
 # ------------------------------------------------------------
 app_in_dir() { find "$1" -type d -name '*.app' 2>/dev/null | head -n 1; }
@@ -67,6 +120,7 @@ sign_and_quarantine() {
 install_app_from() {
   local src="$1"
   [ -n "${src:-}" ] && [ -d "$src" ] || die "压缩包里没找到 .app"
+  verify_arch "$src"          # 先验架构，验不过就不动 /Applications
   say "装进「应用程序」"
   rm -rf "$APP_PATH" 2>/dev/null || sudo rm -rf "$APP_PATH"
   if ! cp -R "$src" "$APP_PATH" 2>/dev/null; then sudo cp -R "$src" "$APP_PATH"; fi
@@ -91,31 +145,42 @@ install_from_zip() {
   ditto -xk "$zip" "$TMP/unz" || die "解压失败：$zip"
   src="$(app_in_dir "$TMP/unz")"
   if [ -n "$src" ]; then install_app_from "$src"; return; fi
-  # 兼容：Release 里直接传了 Actions 的 artifact（zip 里套了一层 dmg）
   inner="$(find "$TMP/unz" -type f -name '*.dmg' 2>/dev/null | head -n 1)"
   [ -n "$inner" ] || die "这个 zip 里既没有 .app 也没有 .dmg"
   warn "zip 内层还有 dmg，继续挂载"
   install_from_dmg "$inner"
 }
 
-release_pkg_url() {
-  local json url
+# ------------------------------------------------------------
+#  找安装包：优先文件名带架构的；没有就退而取任意 dmg，靠 verify_arch 兜底
+# ------------------------------------------------------------
+URL=""
+PKG_ARCH_NAMED=0
+
+resolve_pkg() {
+  local json u
   json="$(curl -fsSL --retry 3 --connect-timeout 20 \
         -H 'Accept: application/vnd.github+json' \
         "https://api.github.com/repos/${REPO}/releases?per_page=5" 2>/dev/null || true)"
   [ -n "$json" ] || return 1
-  # 优先 dmg，其次 zip；都要匹配本机架构
-  url="$(printf '%s' "$json" | tr ',' '\n' \
-        | grep -oE 'https://[^"]+\.dmg' | grep -i -- "$ARCH" | head -n 1)"
-  [ -n "$url" ] && { printf '%s\n' "$url"; return 0; }
-  url="$(printf '%s' "$json" | tr ',' '\n' \
-        | grep -oE 'https://[^"]+\.zip' | grep -i -- "$ARCH" | head -n 1)"
-  [ -n "$url" ] && { printf '%s\n' "$url"; return 0; }
+
+  u="$(printf '%s' "$json" | tr ',' '\n' | grep -oE 'https://[^"]+\.dmg' | grep -i -- "$ARCH" | head -n 1)"
+  if [ -n "$u" ]; then URL="$u"; PKG_ARCH_NAMED=1; return 0; fi
+
+  u="$(printf '%s' "$json" | tr ',' '\n' | grep -oE 'https://[^"]+\.zip' | grep -i -- "$ARCH" | head -n 1)"
+  if [ -n "$u" ]; then URL="$u"; PKG_ARCH_NAMED=1; return 0; fi
+
+  u="$(printf '%s' "$json" | tr ',' '\n' | grep -oE 'https://[^"]+\.dmg' | head -n 1)"
+  if [ -n "$u" ]; then URL="$u"; PKG_ARCH_NAMED=0; return 0; fi
+
+  u="$(printf '%s' "$json" | tr ',' '\n' | grep -oE 'https://[^"]+\.zip' | head -n 1)"
+  if [ -n "$u" ]; then URL="$u"; PKG_ARCH_NAMED=0; return 0; fi
+
   return 1
 }
 
 build_from_source() {
-  say "Releases 里没有现成包，改成从源码编译（第一次 5~15 分钟）"
+  say "Releases 里没有可用的安装包，改成从源码编译（第一次 5~15 分钟）"
   command -v npm >/dev/null 2>&1 || die "这台 Mac 还没装 Node.js。
     装好再重跑本脚本即可：
       · 官网 LTS：https://nodejs.org  （一路下一步）
@@ -143,15 +208,17 @@ build_from_source() {
 }
 
 # ------------------------------------------------------------
-URL=""
-if URL="$(release_pkg_url)" && [ -n "${URL:-}" ]; then
-  ok "找到现成安装包"
+if resolve_pkg; then
+  if [ "$PKG_ARCH_NAMED" = "1" ]; then
+    ok "找到匹配 ${ARCH} 的安装包"
+  else
+    warn "Release 里的包文件名没标架构，先下下来校验实际架构"
+  fi
 else
-  warn "Releases 里没有匹配本机架构（$ARCH）的安装包"
-  URL=""
+  warn "Releases 里没有任何 dmg / zip"
 fi
 
-if [ -n "${URL:-}" ]; then
+if [ -n "$URL" ]; then
   say "下载安装包（约 100~150MB，慢的话耐心等）"
   if ! curl -fL --progress-bar --retry 3 --retry-delay 2 --connect-timeout 20 "$URL" -o "$TMP/pkg"; then
     warn "下载失败。可以手动打开这个链接下载："
@@ -160,9 +227,6 @@ if [ -n "${URL:-}" ]; then
     printf '      xattr -dr com.apple.quarantine "%s"\n' "$APP_PATH"
     die "脚本到此停止"
   fi
-fi
-
-if [ -n "${URL:-}" ]; then
   case "${URL%%\?*}" in
     *.dmg) install_from_dmg "$TMP/pkg" ;;
     *.zip) install_from_zip "$TMP/pkg" ;;
