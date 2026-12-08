@@ -8,6 +8,8 @@
 
 [⬇️ 下载安装包](https://github.com/doudou-5/dong-pet-mac/releases/latest) · [🐛 反馈问题](https://github.com/doudou-5/dong-pet-mac/issues)
 
+<sub>目前只发布 **Apple 芯片（M1 ~ M4）** 版本 · 需要 macOS 11+</sub>
+
 </div>
 
 ---
@@ -38,8 +40,8 @@ bash -c "$(curl -fsSL https://cdn.jsdelivr.net/gh/doudou-5/dong-pet-mac@main/ins
 
 脚本会自动完成这些事，全程不用你操作：
 
-1. 识别你的 Mac 是 Apple 芯片还是 Intel
-2. 从 Releases 下载对应架构的安装包
+1. 识别你的 Mac 是 Apple 芯片还是 Intel（Intel 会直接告诉你没有对应的包，不会硬装）
+2. 从 Releases 下载 arm64 安装包
 3. 装进「应用程序」
 4. 清除苹果的隔离标记、临时签名（没买开发者证书，这步必做）
 5. 启动，并自检进程是否存活
@@ -48,10 +50,8 @@ bash -c "$(curl -fsSL https://cdn.jsdelivr.net/gh/doudou-5/dong-pet-mac@main/ins
 
 ### 方式二：手动下载
 
-1. **先确认芯片**：左上角苹果菜单 → 关于本机 → 看「芯片」一行
-   - 写着 `Apple M1 / M2 / M3 / M4` → 要 **arm64**
-   - 写着 `Intel Core` → 要 **x64**
-2. 打开 [Releases](https://github.com/doudou-5/dong-pet-mac/releases/latest)，下载对应架构的 `.dmg`
+1. **先确认芯片**：左上角苹果菜单 → 关于本机 → 看「芯片」一行，需要是 `Apple M1 / M2 / M3 / M4`
+2. 打开 [Releases](https://github.com/doudou-5/dong-pet-mac/releases/latest)，下载 `dongpet-mac-arm64.dmg`
 3. 双击 dmg，把里面的 **dong桌宠** 拖进「应用程序」文件夹
 4. 从「应用程序」里 **右键 → 打开** → 弹窗里再点一次「打开」
 5. 如果提示「已损坏，无法打开，应该移到废纸篓」，打开终端执行一次后重试：
@@ -62,14 +62,14 @@ xattr -dr com.apple.quarantine "/Applications/dong桌宠.app"
 
 ---
 
-## 我该下哪个包？
+## 兼容性
 
-| 你的 Mac | 需要的版本 | 装错的后果 |
+| 你的 Mac | 能不能用 | 说明 |
 |---|---|---|
-| Apple 芯片（M1 ~ M4） | `arm64` | 能跑 Intel 版，但要经 Rosetta 2 转译，慢且费电 |
-| Intel 芯片 | `x64` | 装 arm64 版**完全跑不起来** |
+| Apple 芯片（M1 / M2 / M3 / M4） | ✅ 直接装 | Release 里发布的就是 arm64 原生包 |
+| Intel 芯片 | ❌ 没有预编译包 | Release 只放 arm64 版；脚本会明确拒绝而不是装坏。确实要在 Intel 上跑，按「从源码构建」自己打一个 x64 |
 
-Release 附件名里带 `arm64` 或 `x64` 的那个就是对应的包。不确定的话，直接跑上面的「方式一」，脚本会自己判断。
+怎么看自己是什么芯片：左上角苹果菜单 → 关于本机 →「芯片」那一行。
 
 ---
 
@@ -102,10 +102,10 @@ xattr -dr com.apple.quarantine "/Applications/dong桌宠.app"
 1. Fork 或使用本仓库
 2. 顶部 **Actions** → 左侧 **build-mac** → 右侧 **Run workflow**
 3. 等任务跑完（首次约 10~15 分钟，要下载 Electron），在运行详情页底部 **Artifacts** 下载
-   - `dong-pet-mac-arm64` → Apple 芯片
-   - `dong-pet-mac-x64` → Intel
+   - `dong-pet-mac-arm64` → Apple 芯片（和 Release 里发布的是同一个）
+   - `dong-pet-mac-x64` → Intel（仅在 Actions 里生成，不发布到 Release，自用够了）
 
-   > Artifacts 下载需要登录 GitHub，且 90 天后过期；想给别人长期下载，把它们传到 Releases 更合适。
+   > Artifacts 下载需要登录 GitHub，且 90 天后过期。
 
 ### 在本机 Mac 上构建
 
@@ -146,7 +146,7 @@ dong-pet-mac/
 |---|---|
 | 双击图标没反应 / 一闪就消失 | Gatekeeper 拦截。按上面「第一次打开会被拦」处理，或跑 `xattr` + 右键打开 |
 | 提示「已损坏」 | 同上，`xattr -dr com.apple.quarantine` 清隔离属性 |
-| Intel Mac 装了 arm64 包 | 直接闪退，重新下 `x64` |
+| Intel Mac 能装吗 | 不能直接装：Release 只有 arm64 包，脚本会在校验架构时报「这个包是 arm64，你这台是 x64」并停止。要跑就自己构建 x64 版 |
 | 右键菜单「陪我聊聊天」没反应 | 系统设置 → 隐私与安全性 → 辅助功能 / 输入监控，勾上 dong桌宠 |
 | 一键脚本说没装 Node.js | 说明 Releases 里没有现成包，走了源码编译分支。装 [Node.js LTS](https://nodejs.org) 后重跑脚本 |
 | 脚本下载很慢或失败 | 换个网络试试；或直接手动下载 dmg |
